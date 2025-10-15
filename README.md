@@ -34,8 +34,12 @@
     cat .env-example > .env
 ```
 
-3. Установи пакеты:
+3. Создай виртуальное окружение и установи пакеты:
 
+```bash
+    python3 -m venv .venv
+    source .venv/bin/activate 
+```
 ```bash
     pip install -r requirements.txt
 ```
