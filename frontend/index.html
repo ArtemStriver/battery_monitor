@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Battery Monitor — UI</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width:900px; margin:20px auto;}
+    .card { border:1px solid #ddd; padding:12px; margin-bottom:10px; border-radius:6px;}
+    label { display:inline-block; margin-right:8px; }
+  </style>
+</head>
+<body>
+  <h1>Battery Monitor — UI</h1>
+  <section>
+    <h2>Devices</h2>
+    <div id="devices"></div>
+    <h3>Create device</h3>
+    <form id="create-device">
+      <input name="name" placeholder="name" required />
+      <input name="fw" placeholder="firmware_version" required />
+      <label><input type="checkbox" name="is_on" /> is_on</label>
+      <button>Create</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Batteries</h2>
+    <div id="batteries"></div>
+    <h3>Create battery</h3>
+    <form id="create-battery">
+      <input name="name" placeholder="name" required />
+      <input name="nominal_voltage" placeholder="nominal_voltage" required />
+      <input name="remaining_capacity" placeholder="remaining_capacity" required />
+      <input name="service_life_months" placeholder="service_life_months" required />
+      <input name="device_id" placeholder="device_id (optional)" />
+      <button>Create</button>
+    </form>
+  </section>
+
+<script>
+const API = "/";
+
+async function fetchJSON(path, opts){
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    const txt = await r.text();
+    alert("Error: "+r.status+" "+txt);
+    return null;
+  }
+  return r.json();
+}
+
+async function load(){
+  const devices = await fetchJSON(API + "devices/");
+  const batteries = await fetchJSON(API + "batteries/");
+  const devNode = document.getElementById("devices");
+  devNode.innerHTML = "";
+  devices.forEach(d => {
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = `<strong>${d.name} - id:${d.id}</strong> </br> (fw: ${d.firmware_version}) - is_on: ${d.is_on} <br/> Batteries: ${d.batteries.map(b => b.name).join(", ")}`;
+    devNode.appendChild(div);
+  });
+  const batNode = document.getElementById("batteries");
+  batNode.innerHTML = "";
+  batteries.forEach(b => {
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = `<strong>${b.name} - id:${b.id}</strong> </br> voltage: ${b.nominal_voltage}, cap: ${b.remaining_capacity}, device_id: ${b.device_id || "-"}`;
+    batNode.appendChild(div);
+  });
+}
+
+document.getElementById("create-device").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const body = {
+    name: f.name.value,
+    firmware_version: f.fw.value,
+    is_on: f.is_on.checked
+  };
+  await fetchJSON("/devices/", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  f.reset();
+  load();
+});
+
+document.getElementById("create-battery").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const body = {
+    name: f.name.value,
+    nominal_voltage: parseFloat(f.nominal_voltage.value),
+    remaining_capacity: parseFloat(f.remaining_capacity.value),
+    service_life_months: parseInt(f.service_life_months.value,10)
+  };
+  if (f.device_id.value) body.device_id = parseInt(f.device_id.value,10);
+  await fetchJSON("/batteries/", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  f.reset();
+  load();
+});
+
+load();
+</script>
+</body>
+</html>
